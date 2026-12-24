@@ -201,7 +201,7 @@
             <div id="kpiOverdue" class="mt-0.5 text-lg font-bold text-rose-700">0</div>
           </div>
           <div class="rounded-xl border border-purple-100 bg-purple-50/50 px-3.5 py-2.5">
-            <div class="text-[11px] font-medium text-purple-700">Дефицит WB (&le; 10 шт.)</div>
+            <div class="text-[11px] font-medium text-purple-700">Артикулы с дефицитом (&le; 10 шт.)</div>
             <div id="kpiLowStock" class="mt-0.5 text-lg font-bold text-purple-800">0</div>
           </div>
         </div>
@@ -393,6 +393,14 @@
     const STATUSES = ['Новые', 'В работе', 'На проверке', 'Готово'];
     const TEAM = ['Анна Волкова', 'Илья Морозов', 'Елена Соколова', 'Дмитрий Фролов'];
 
+    // Дата в местном времени, со сдвигом на offset дней от сегодня
+    function dayISO(offset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    const dayShort = (offset) => dayISO(offset).slice(5).split('-').reverse().join('.');
+
     const DEFAULT_STATE = {
       currentUser: null, // { name, role: 'admin' | 'manager' }
       activeBoardId: 'b1',
@@ -407,50 +415,50 @@
           id: 'WB-101', boardId: 'b1', title: 'Согласовать главную обложку термокружки',
           desc: 'Подготовить 2 варианта первого слайда с акцентом на удержание тепла 12 часов.',
           status: 'В работе', priority: 'Высокий', assignee: 'Елена Соколова',
-          deadline: '2026-11-28', sku: 'WB-48291044', stock: 18,
-          comments: [{ author: 'Анна Волкова', text: 'Нужен более контрастный заголовок для мобильной выдачи.', time: '29.11, 14:20' }]
+          deadline: dayISO(2), sku: 'WB-48291044', stock: 18,
+          comments: [{ author: 'Анна Волкова', text: 'Нужен более контрастный заголовок для мобильной выдачи.', time: `${dayShort(-1)}, 14:20` }]
         },
         {
           id: 'WB-102', boardId: 'b1', title: 'Заполнить характеристики в ЛК селлера',
           desc: 'Проверить габариты упаковки и состав материала перед созданием поставки.',
           status: 'Новые', priority: 'Средний', assignee: 'Илья Морозов',
-          deadline: '2026-12-03', sku: 'WB-48291044', stock: 18,
+          deadline: dayISO(5), sku: 'WB-48291044', stock: 18,
           comments: []
         },
         {
           id: 'WB-103', boardId: 'b1', title: 'Проверить баркоды и маркировку коробов',
           desc: 'Сверить сгенерированные ШК с требованиями склада Коледино.',
           status: 'На проверке', priority: 'Критический', assignee: 'Дмитрий Фролов',
-          deadline: '2026-11-29', sku: 'WB-99120411', stock: 0,
+          deadline: dayISO(-1), sku: 'WB-99120411', stock: 0,
           comments: []
         },
         {
           id: 'WB-104', boardId: 'b1', title: 'Настроить базовую авторекламу на поиск',
           desc: 'Запустить тестовый бюджет 1500 ₽/день на высокочастотные ключи.',
           status: 'Готово', priority: 'Низкий', assignee: 'Илья Морозов',
-          deadline: '2026-12-05', sku: 'WB-31002941', stock: 145,
+          deadline: dayISO(-3), sku: 'WB-31002941', stock: 145,
           comments: []
         },
         {
           id: 'WB-201', boardId: 'b2', title: 'Обновить SEO-описание набора органайзеров',
           desc: 'Добавить ключевые запросы из последнего отчёта аналитики.',
           status: 'В работе', priority: 'Высокий', assignee: 'Илья Морозов',
-          deadline: '2026-12-02', sku: 'WB-77210488', stock: 64,
+          deadline: dayISO(3), sku: 'WB-77210488', stock: 64,
           comments: []
         },
         {
           id: 'WB-202', boardId: 'b2', title: 'Снять короткое видео 9:16 для карточки',
           desc: 'Показать вместимость и молнии крупным планом.',
           status: 'Новые', priority: 'Средний', assignee: 'Елена Соколова',
-          deadline: '2026-12-06', sku: 'WB-77210488', stock: 64,
+          deadline: dayISO(7), sku: 'WB-77210488', stock: 64,
           comments: []
         },
         {
           id: 'WB-301', boardId: 'b3', title: 'Сформировать поставку 200 шт. в Электросталь',
           desc: 'Остаток на складе падает ниже порога на 7 дней.',
           status: 'В работе', priority: 'Критический', assignee: 'Илья Морозов',
-          deadline: '2026-11-27', sku: 'WB-55201933', stock: 9,
-          comments: [{ author: 'Илья Морозов', text: 'Слот на 01.12 забронирован.', time: '30.11, 10:05' }]
+          deadline: dayISO(-2), sku: 'WB-55201933', stock: 9,
+          comments: [{ author: 'Илья Морозов', text: `Слот на ${dayShort(2)} забронирован.`, time: `${dayShort(-1)}, 10:05` }]
         }
       ]
     };
@@ -480,10 +488,25 @@
       el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    // Остаток принадлежит артикулу: у задач с одним SKU он общий
+    function stockFor(sku) {
+      if (!sku) return undefined;
+      const same = state.tasks.find((t) => t.sku === sku && t.stock !== undefined);
+      return same ? same.stock : Math.floor(Math.random() * 80) + 5;
+    }
+
+    function plural(n) {
+      const a = n % 10, b = n % 100;
+      return a === 1 && b !== 11 ? 'задача' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'задачи' : 'задач';
+    }
+
     function isOverdue(task) {
       if (!task.deadline || task.status === 'Готово') return false;
-      const today = new Date().toISOString().slice(0, 10);
-      return task.deadline < today;
+      return task.deadline < dayISO();
     }
 
     function statusBadgeClass(status) {
@@ -572,7 +595,7 @@
         const active = b.id === state.activeBoardId;
         btn.className = `w-full flex items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium transition ${active ? 'bg-white/15 text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
         const count = state.tasks.filter((t) => t.boardId === b.id).length;
-        btn.innerHTML = `<span class="truncate">${b.title}</span><span class="ml-2 rounded-full px-2 py-0.5 text-xs ${active ? 'bg-[#00A9A5] text-white' : 'bg-white/10 text-slate-300'}">${count}</span>`;
+        btn.innerHTML = `<span class="truncate">${esc(b.title)}</span><span class="ml-2 rounded-full px-2 py-0.5 text-xs ${active ? 'bg-[#00A9A5] text-white' : 'bg-white/10 text-slate-300'}">${count}</span>`;
         btn.addEventListener('click', () => {
           state.activeBoardId = b.id;
           saveState();
@@ -590,12 +613,12 @@
       document.getElementById('kpiTotal').textContent = boardTasks.length;
       document.getElementById('kpiInProgress').textContent = boardTasks.filter((t) => t.status === 'В работе').length;
       document.getElementById('kpiOverdue').textContent = boardTasks.filter((t) => isOverdue(t)).length;
-      document.getElementById('kpiLowStock').textContent = boardTasks.filter((t) => t.stock !== undefined && t.stock <= 10).length;
+      document.getElementById('kpiLowStock').textContent = new Set(boardTasks.filter((t) => t.sku && t.stock <= 10).map((t) => t.sku)).size;
 
       const filtered = getFilteredTasks();
       document.getElementById('boardTitle').textContent = activeBoard.title;
       document.getElementById('boardDesc').textContent = activeBoard.desc;
-      document.getElementById('boardCountBadge').textContent = `${filtered.length} задач`;
+      document.getElementById('boardCountBadge').textContent = `${filtered.length} ${plural(filtered.length)}`;
 
       // View switcher
       const isTable = state.viewMode === 'table';
@@ -627,13 +650,13 @@
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/80 transition cursor-pointer';
         const overdue = isOverdue(task);
-        const stockClass = task.stock === 0 ? 'text-rose-600 font-semibold' : (task.stock < 20 ? 'text-amber-600 font-semibold' : 'text-slate-700');
+        const stockClass = task.stock === 0 ? 'text-rose-600 font-semibold' : (task.stock <= 10 ? 'text-amber-600 font-semibold' : 'text-slate-700');
 
         tr.innerHTML = `
           <td class="px-4 py-3 font-medium text-slate-900">
             <div class="flex items-center gap-2">
               <span class="text-xs font-semibold text-slate-400">${task.id}</span>
-              <span>${task.title}</span>
+              <span>${esc(task.title)}</span>
             </div>
           </td>
           <td class="px-3 py-3">
@@ -650,7 +673,7 @@
               ${task.deadline || '—'}${overdue ? ' • Просрочено' : ''}
             </span>
           </td>
-          <td class="px-3 py-3 text-xs font-mono text-purple-700">${task.sku || '—'}</td>
+          <td class="px-3 py-3 text-xs font-mono text-purple-700">${esc(task.sku || '—')}</td>
           <td class="px-3 py-3 text-xs ${stockClass}">${task.stock !== undefined ? `${task.stock} шт.` : '—'}</td>
           <td class="px-3 py-3 text-center text-xs text-slate-500">${task.comments.length}</td>
         `;
@@ -722,9 +745,9 @@
               <span class="text-[11px] font-semibold text-slate-400">${task.id}</span>
               <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ${priorityBadgeClass(task.priority)}">${task.priority}</span>
             </div>
-            <div class="mb-2 text-sm font-semibold text-slate-900 leading-snug">${task.title}</div>
+            <div class="mb-2 text-sm font-semibold text-slate-900 leading-snug">${esc(task.title)}</div>
             <div class="mb-2 flex flex-wrap gap-1.5 text-[11px]">
-              ${task.sku ? `<span class="rounded bg-purple-50 px-1.5 py-0.5 font-mono text-purple-700">${task.sku} (${task.stock} шт.)</span>` : ''}
+              ${task.sku ? `<span class="rounded bg-purple-50 px-1.5 py-0.5 font-mono text-purple-700">${esc(task.sku)} (${task.stock} шт.)</span>` : ''}
               ${overdue ? '<span class="rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-700">Просрочено</span>' : ''}
             </div>
             <div class="mb-2.5">
@@ -790,10 +813,10 @@
         div.className = 'rounded-xl bg-slate-50 p-3 text-xs border border-slate-100';
         div.innerHTML = `
           <div class="mb-1 flex justify-between font-semibold text-slate-700">
-            <span>${c.author}</span>
-            <span class="text-slate-400 font-normal">${c.time}</span>
+            <span>${esc(c.author)}</span>
+            <span class="text-slate-400 font-normal">${esc(c.time)}</span>
           </div>
-          <div class="text-slate-600">${c.text}</div>
+          <div class="text-slate-600">${esc(c.text)}</div>
         `;
         list.appendChild(div);
       });
@@ -824,6 +847,7 @@
     });
 
     document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      if (!confirm('Вернуть демо-данные? Ваши задачи и доски будут удалены.')) return;
       const current = state.currentUser;
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.currentUser = current;
@@ -858,10 +882,10 @@
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const rows = getFilteredTasks();
       const header = ['ID', 'Задача', 'Статус', 'Приоритет', 'Исполнитель', 'Дедлайн', 'Артикул WB', 'Остаток WB'];
-      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csvLines = [
-        header.map(esc).join(';'),
-        ...rows.map((t) => [t.id, t.title, t.status, t.priority, t.assignee, t.deadline || '', t.sku || '', t.stock ?? ''].map(esc).join(';'))
+        header.map(csv).join(';'),
+        ...rows.map((t) => [t.id, t.title, t.status, t.priority, t.assignee, t.deadline || '', t.sku || '', t.stock ?? ''].map(csv).join(';'))
       ];
       const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -876,14 +900,16 @@
     });
 
     document.getElementById('syncWbBtn').addEventListener('click', () => {
-      let updated = 0;
+      const next = {};
       state.tasks.forEach((t) => {
-        if (t.sku) {
+        if (!t.sku) return;
+        if (!(t.sku in next)) {
           const delta = Math.floor(Math.random() * 11) - 4;
-          t.stock = Math.max(0, (t.stock || 20) + delta);
-          updated += 1;
+          next[t.sku] = Math.max(0, (t.stock ?? 20) + delta);
         }
+        t.stock = next[t.sku];
       });
+      const updated = Object.keys(next).length;
       saveState();
       render();
       showToast(`Синхронизация WB (демо): обновлено ${updated} SKU`);
@@ -907,7 +933,7 @@
       const title = document.getElementById('newTaskTitle').value.trim();
       if (!title) return;
       const newTask = {
-        id: `WB-${Math.floor(300 + Math.random() * 699)}`,
+        id: `WB-${Math.max(300, ...state.tasks.map((t) => Number(t.id.slice(3)) || 0)) + 1}`,
         boardId: state.activeBoardId,
         title,
         desc: document.getElementById('newTaskDesc').value.trim(),
@@ -916,7 +942,7 @@
         assignee: document.getElementById('newTaskAssignee').value,
         deadline: document.getElementById('newTaskDeadline').value,
         sku: document.getElementById('newTaskSku').value.trim(),
-        stock: document.getElementById('newTaskSku').value.trim() ? Math.floor(Math.random() * 80) + 5 : undefined,
+        stock: stockFor(document.getElementById('newTaskSku').value.trim()),
         comments: []
       };
       state.tasks.unshift(newTask);
@@ -978,14 +1004,25 @@
       document.getElementById(elId).addEventListener('change', (e) => {
         const task = state.tasks.find((t) => t.id === activeTaskId);
         if (!task) return;
-        task[field] = e.target.value;
+        let value = e.target.value;
+        if (field === 'title' || field === 'sku') value = value.trim();
+        if (field === 'title' && !value) {
+          e.target.value = task.title;
+          showToast('Название не может быть пустым');
+          return;
+        }
+        if (field === 'sku') {
+          task.stock = stockFor(value);
+          document.getElementById('drawerStockText').textContent = task.stock !== undefined ? `${task.stock} шт.` : 'Нет данных';
+        }
+        task[field] = value;
         saveState();
         render();
       });
     });
 
     document.getElementById('deleteTaskBtn').addEventListener('click', () => {
-      if (!activeTaskId) return;
+      if (!activeTaskId || !confirm(`Удалить задачу ${activeTaskId}? Отменить будет нельзя.`)) return;
       state.tasks = state.tasks.filter((t) => t.id !== activeTaskId);
       saveState();
       document.getElementById('drawerBackdrop').classList.add('hidden');
